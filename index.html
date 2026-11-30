@@ -1942,6 +1942,12 @@
         display: inline-block !important;
       }
     }
+    .calendar-wrap { position: relative; display: inline-flex; align-items: center; width: 100%; min-width: 0; flex: 1; }
+    .calendar-wrap > input:first-child { width: 100%; padding-right: 23px; }
+    .calendar-icon { position: absolute; right: 4px; color: #64748b; pointer-events: none; font: 17px Arial, sans-serif; }
+    .native-calendar { position: absolute; right: 0; top: 0; width: 23px !important; height: 100%; opacity: 0; cursor: pointer; padding: 0 !important; }
+    .native-calendar::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    @media print { .calendar-wrap > input:first-child { padding-right: 2px; } .calendar-wrap:has(> #quoteDate) { display: none; } }
   </style>
 </head>
 <body>
@@ -2357,6 +2363,9 @@
             <div class="fee-field full">
               <label for="feeCarModelSelect">Chọn dòng xe (Sheet Loai Xe)</label>
               <select id="feeCarModelSelect"></select>
+              <label class="check-label" style="font-size:12.5px; color:var(--ink-secondary); justify-content:flex-start; margin-top:7px;">
+                <input type="checkbox" id="chkAdvancedColor" /> Màu nâng cao <span id="advancedColorFee" style="margin-left:auto; color:var(--accent);"></span>
+              </label>
             </div>
             <div class="fee-field full">
               <label for="feeCustomerGroup">
@@ -2932,7 +2941,7 @@
         const plate = cfg.plateArea === 'city' ? 14000000 : 140000;
 
         // 3. Lệ phí đăng kiểm
-        const inspection = 90000;
+        const inspection = 99000;
 
         // 4. Bảo hiểm TNDS + Tai nạn số chỗ ngồi
         let tnds = 530700;
@@ -3007,7 +3016,19 @@
         document.getElementById('carModelPrint').textContent = normalized;
       }
 
+      function advancedColorSurcharge(model) {
+        const name = String(model || '').toUpperCase().replace(/\s+/g, '');
+        if (/^(VF)?(MPV|MVP)7/.test(name)) return 10000000;
+        if (/^VF[2356](?!\d)/.test(name)) return 8000000;
+        if (/^VF(?:[789](?!\d)|WILD)/.test(name)) return 12000000;
+        return 0;
+      }
+
       function updateFeeCalculatorUI() {
+        const extra = advancedColorSurcharge(state.carModel);
+        document.getElementById('chkAdvancedColor').checked = !!state.advancedColor;
+        document.getElementById('chkAdvancedColor').disabled = !extra;
+        document.getElementById('advancedColorFee').textContent = extra ? '+' + formatMoney(extra) + ' đ' : '';
         const cfg = Object.assign({}, DEFAULT_FEE_CONFIG, state.feeConfig || {});
         const bd = calcStandardFeeBreakdown();
         const tlx2Rate = getTlx2Rate(bd.vehicle, cfg.customerGroup);
@@ -3077,6 +3098,7 @@
             { id: 'c6', label: 'Phí bảo trì đường bộ (12 tháng)', amount: 1560000 },
             { id: 'c7', label: 'Dịch vụ đăng ký xe (Lấy số ngẫu nhiên)', amount: 4000000 }
           ],
+          advancedColor: false,
           listPrice: 750000000,
           promos: [
             {
@@ -3153,12 +3175,13 @@
           costItems: [
             { id: 'c1', label: 'Thuế trước bạ', amount: 0 },
             { id: 'c2', label: 'Phí đăng ký biển số', amount: 0 },
-            { id: 'c3', label: 'Lệ phí đăng kiểm', amount: 0 },
+            { id: 'c3', label: 'Lệ phí đăng kiểm', amount: 99000 },
             { id: 'c4', label: 'Bảo hiểm TNDS', amount: 0 },
             { id: 'c5', label: 'Bảo hiểm vật chất', amount: 0 },
             { id: 'c6', label: 'Phí bảo trì đường bộ (12 tháng)', amount: 0 },
             { id: 'c7', label: 'Dịch vụ đăng ký xe (Lấy số ngẫu nhiên)', amount: 0 }
           ],
+          advancedColor: false,
           listPrice: 0,
           promos: [
             {
@@ -3229,6 +3252,33 @@
       function formatDateVN(value) { return validDateVN(value) || String(value || ''); }
       function dateToIso(value) { const v = validDateVN(value); return v ? v.split('/').reverse().join('-') : ''; }
       function bindVNDate(el, callback, optionalText = false) {
+        // Native calendar, while retaining Vietnamese text values and month-only delivery notes.
+        const wrap = document.createElement('span');
+        wrap.className = 'calendar-wrap';
+        el.parentNode.insertBefore(wrap, el);
+        wrap.appendChild(el);
+        const picker = document.createElement('input');
+        picker.type = 'date';
+        picker.className = 'native-calendar no-print';
+        picker.setAttribute('aria-label', 'Chọn ngày');
+        const icon = document.createElement('span');
+        icon.className = 'calendar-icon no-print';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = '▦';
+        wrap.append(icon, picker);
+        const sync = () => { picker.value = dateToIso(el.value); };
+        picker.addEventListener('pointerdown', sync);
+        picker.addEventListener('focus', sync);
+        el.addEventListener('click', () => {
+          sync();
+          try { if (picker.showPicker) picker.showPicker(); else picker.focus(); } catch (_) { picker.focus(); }
+        });
+        picker.addEventListener('change', () => {
+          if (!picker.value) return;
+          el.value = formatDateVN(picker.value);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          if (callback) callback(el.value);
+        });
         el.addEventListener('blur', () => {
           const raw = el.value.trim();
           const v = validDateVN(raw);
@@ -3297,7 +3347,7 @@
           merged.costItems = [
             { id: 'c1', label: 'Thuế trước bạ', amount: old.tax || 0 },
             { id: 'c2', label: 'Phí đăng ký biển số', amount: old.plate || 0 },
-            { id: 'c3', label: 'Lệ phí đăng kiểm', amount: old.inspection || 0 },
+            { id: 'c3', label: 'Lệ phí đăng kiểm', amount: old.inspection ?? 99000 },
             { id: 'c4', label: 'Bảo hiểm TNDS', amount: old.civilIns || 0 },
             { id: 'c5', label: 'Bảo hiểm vật chất', amount: old.bodyIns || 0 },
             { id: 'c6', label: 'Phí bảo trì đường bộ (12 tháng)', amount: old.roadFee || 0 },
@@ -3958,13 +4008,18 @@
 
         // 2-way sync for Car Model dropdowns (A4 sheet + Right panel) + auto-fill Giá công bố
         const handleCarModelChange = (newVal) => {
+          const oldExtra = state.advancedColor ? advancedColorSurcharge(state.carModel) : 0;
           state.carModel = newVal;
+          const extra = advancedColorSurcharge(newVal);
+          if (!extra) state.advancedColor = false;
           setCarModelValue(newVal);
           const v = lookupVehicle(newVal);
           if (v && v.price > 0) {
-            state.listPrice = v.price;
-            document.getElementById('listPrice').value = formatMoney(v.price, true);
+            state.listPrice = v.price + (state.advancedColor ? extra : 0);
+          } else {
+            state.listPrice = Math.max(0, (state.listPrice || 0) - oldExtra + (state.advancedColor ? extra : 0));
           }
+          document.getElementById('listPrice').value = formatMoney(state.listPrice, true);
           autoApplyTlx2Rate();
           renderPromoConfigPanel();
           syncAutoBhvcIfEnabled();
@@ -3973,6 +4028,20 @@
         };
         document.getElementById('carModel').addEventListener('change', (e) => handleCarModelChange(e.target.value));
         document.getElementById('feeCarModelSelect').addEventListener('change', (e) => handleCarModelChange(e.target.value));
+
+        document.getElementById('chkAdvancedColor').addEventListener('change', (e) => {
+          const extra = advancedColorSurcharge(state.carModel);
+          const next = !!e.target.checked && extra > 0;
+          if (next !== !!state.advancedColor) {
+            state.listPrice = Math.max(0, (state.listPrice || 0) + (next ? extra : -extra));
+            state.advancedColor = next;
+            document.getElementById('listPrice').value = formatMoney(state.listPrice, true);
+            renderPromoConfigPanel();
+            syncAutoBhvcIfEnabled();
+            renderCalculationsAndPromos();
+            scheduleAutosave();
+          }
+        });
 
         // Also update BHVC when listPrice changes if autoBhvc is enabled
         document.getElementById('listPrice').addEventListener('input', () => {
@@ -4323,6 +4392,7 @@
               'Địa chỉ': (norm.customerAddress || '').replace(/\n/g, ', '),
               'Loại xe': norm.carModel || '',
               'Màu xe': norm.carColor || '',
+              'Màu nâng cao': norm.advancedColor ? 'Có' : 'Không',
               'Phương thức TT': norm.paymentMethod === 'cash' ? 'Tiền mặt' : 'Trả góp',
               'Dự kiến giao xe': norm.deliveryTime || '',
               'Địa điểm giao xe': norm.deliveryLocation || '',
@@ -4536,6 +4606,7 @@
                 data.deliveryTime = formatDateVN(r['Dự kiến giao xe']);
                 data.deliveryLocation = String(r['Địa điểm giao xe'] || '').trim();
                 data.listPrice = parseMoney(r['Giá công bố']) || 0;
+                data.advancedColor = /^(có|true|1)$/i.test(String(r['Màu nâng cao'] || '').trim()) && advancedColorSurcharge(data.carModel) > 0;
                 const totalDisc = parseMoney(r['Tổng giảm giá']) || 0;
                 if (totalDisc > 0) {
                   data.promos = [{
