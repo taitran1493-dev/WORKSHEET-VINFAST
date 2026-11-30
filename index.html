@@ -1948,6 +1948,27 @@
     .native-calendar { position: absolute; right: 0; top: 0; width: 23px !important; height: 100%; opacity: 0; cursor: pointer; padding: 0 !important; }
     .native-calendar::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
     @media print { .calendar-wrap > input:first-child { padding-right: 2px; } .calendar-wrap:has(> #quoteDate) { display: none; } }
+
+    /* Keep worksheet content inside its own cell. */
+    .a4-sheet td, .a4-sheet th, .a4-sheet .std-box td.lbl {
+      white-space: normal; overflow-wrap: anywhere; word-break: normal;
+    }
+    .a4-sheet .f-input, .a4-sheet .f-textarea, .a4-sheet .hdr-tvbh-input,
+    .a4-sheet .f-select { min-width: 0; max-width: 100%; }
+    .a4-sheet .f-textarea { overflow-wrap: anywhere; word-break: normal; }
+    .a4-sheet .pay-choice { white-space: normal; min-width: 0; }
+    .a4-sheet .promo-line > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+    .a4-sheet .calendar-wrap > input:first-child { min-width: 0; padding-right: 18px; }
+    .a4-sheet .calendar-icon { right: 2px; font-size: 14px; }
+    .a4-sheet .native-calendar { width: 18px !important; }
+    .worksheet-print-value { display: none; }
+    @media print {
+      .a4-sheet .calendar-wrap > input:first-child { padding-right: 2px; }
+      .a4-sheet .worksheet-print-source { display: none !important; }
+      .a4-sheet .worksheet-print-value { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .a4-sheet { height: auto !important; overflow: visible !important; }
+      .a4-sheet tr { break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
@@ -2041,19 +2062,19 @@
             </tr>
             <tr>
               <td class="hdr-subtitle">Bản phác thảo VINFAST NGỌC TƯỜNG</td>
-              <td><input id="tvbhName" class="hdr-tvbh-input" type="text" placeholder="HỌ TÊN TVBH" /></td>
+              <td><textarea id="tvbhName" class="f-textarea auto-grow hdr-tvbh-input"  placeholder="HỌ TÊN TVBH" rows="1"></textarea></td>
             </tr>
           </tbody>
         </table>
 
         <!-- 2. CUSTOMER INFO (LEFT 60.5%) & QUOTE/VEHICLE INFO (RIGHT 38.3%) -->
         <div class="split-row">
-          <!-- Left Box (23% lbl | 16% date | 61% issuePlace -> ZERO CROPPING) -->
+          <!-- Left Box (27% lbl | 25% date | 48% issuePlace -> ZERO CROPPING) -->
           <table class="std-box">
             <colgroup>
-              <col style="width: 23%;" />
-              <col style="width: 16%;" />
-              <col style="width: 61%;" />
+              <col style="width: 27%;" />
+              <col style="width: 25%;" />
+              <col style="width: 48%;" />
             </colgroup>
             <tbody>
               <tr>
@@ -2078,7 +2099,7 @@
               </tr>
               <tr>
                 <td class="lbl">CMND/Mã số thuế:</td>
-                <td colspan="2" class="val-c"><input id="customerIdNumber" class="f-input b c tabular" type="text" /></td>
+                <td colspan="2" class="val-c"><textarea id="customerIdNumber" class="f-textarea auto-grow f-input b c tabular"  rows="1"></textarea></td>
               </tr>
               <tr>
                 <td class="lbl">Ngày cấp/Nơi cấp:</td>
@@ -2268,14 +2289,14 @@
               <tr>
                 <td style="height: 28px;"><textarea id="commName1" class="f-textarea auto-grow" rows="1" style="font-weight: 400;"></textarea></td>
                 <td><input id="commAmt1" class="f-input c tabular" type="text" inputmode="numeric" /></td>
-                <td><input id="commCccd1" class="f-input c tabular" type="text" /></td>
-                <td><input id="commPhone1" class="f-input c tabular" type="text" /></td>
+                <td><textarea id="commCccd1" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
+                <td><textarea id="commPhone1" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
               </tr>
               <tr>
                 <td style="height: 28px;"><textarea id="commName2" class="f-textarea auto-grow" rows="1" style="font-weight: 400;"></textarea></td>
                 <td><input id="commAmt2" class="f-input c tabular" type="text" inputmode="numeric" /></td>
-                <td><input id="commCccd2" class="f-input c tabular" type="text" /></td>
-                <td><input id="commPhone2" class="f-input c tabular" type="text" /></td>
+                <td><textarea id="commCccd2" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
+                <td><textarea id="commPhone2" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
               </tr>
             </tbody>
           </table>
@@ -3315,6 +3336,40 @@
         }, 2500);
       }
 
+      const fitCanvas = document.createElement('canvas').getContext('2d');
+      function fitWorksheetFields() {
+        document.querySelectorAll('.a4-sheet input.f-input, .a4-sheet select.f-select').forEach(el => {
+          if (!el.clientWidth) {
+            const mirror = (el.closest(".calendar-wrap") || el).nextElementSibling;
+            if (mirror?.classList.contains("worksheet-print-value")) mirror.textContent = el.value;
+            return;
+          }
+          el.style.fontSize = '';
+          const cs = getComputedStyle(el);
+          const value = el.tagName === 'SELECT' ? (el.selectedOptions[0]?.textContent || '') : (el.value || el.placeholder || '');
+          const width = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (el.tagName === 'SELECT' ? 20 : 3);
+          const size = parseFloat(cs.fontSize);
+          if (fitCanvas && width > 0 && value) {
+            fitCanvas.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+            const measured = fitCanvas.measureText(value).width;
+            if (measured > width) el.style.fontSize = `${Math.max(1, size * width / measured)}px`;
+          }
+          if (el.tagName !== 'INPUT' || el.id === 'quoteDate') return;
+          const source = el.closest('.calendar-wrap') || el;
+          source.classList.add('worksheet-print-source');
+          let mirror = source.nextElementSibling;
+          if (!mirror || !mirror.classList.contains('worksheet-print-value')) {
+            mirror = document.createElement('span');
+            mirror.className = 'worksheet-print-value';
+            source.after(mirror);
+          }
+          mirror.textContent = el.value;
+          mirror.style.fontWeight = cs.fontWeight;
+          mirror.style.textAlign = cs.textAlign;
+          mirror.style.fontSize = size + 'px';
+        });
+      }
+
       function autoResizeTextarea(el) {
         if (!el) return;
         el.style.height = 'auto';
@@ -3324,6 +3379,7 @@
 
       function autoResizeAllTextareas() {
         document.querySelectorAll('textarea.auto-grow').forEach(autoResizeTextarea);
+        fitWorksheetFields();
       }
 
       function calcPromoAmount(promo, listPrice) {
@@ -3477,6 +3533,7 @@
 
         document.getElementById('quoteDatePrint').textContent = formatDateVN(state.quoteDate);
         updateFeeCalculatorUI();
+        requestAnimationFrame(fitWorksheetFields);
       }
 
       function renderPromoConfigPanel() {
@@ -5485,6 +5542,10 @@
         }
         bindEvents();
         populateFormFromState();
+        document.addEventListener("input", e => { if (e.target.closest(".a4-sheet")) requestAnimationFrame(autoResizeAllTextareas); });
+        document.addEventListener("change", e => { if (e.target.closest(".a4-sheet")) requestAnimationFrame(autoResizeAllTextareas); });
+        window.addEventListener("resize", autoResizeAllTextareas);
+        window.addEventListener("beforeprint", fitWorksheetFields);
         document.getElementById('savedCountBadge').textContent = getSavedRecords().length;
       }
 
