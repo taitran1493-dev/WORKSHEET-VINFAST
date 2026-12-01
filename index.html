@@ -2642,12 +2642,6 @@
                 <td><textarea id="commCccd1" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
                 <td><textarea id="commPhone1" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
               </tr>
-              <tr>
-                <td style="height: 28px;"><textarea id="commName2" class="f-textarea auto-grow" rows="1" style="font-weight: 400;"></textarea></td>
-                <td><input id="commAmt2" class="f-input c tabular" type="text" inputmode="numeric" /></td>
-                <td><textarea id="commCccd2" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
-                <td><textarea id="commPhone2" class="f-textarea auto-grow f-input c tabular"  rows="1"></textarea></td>
-              </tr>
             </tbody>
           </table>
 
@@ -4482,15 +4476,10 @@ Tặng BHVC 2 Năm:</textarea></td>
         document.getElementById('chkAutoRemaining').checked = !!state.autoRemaining;
 
         const c1 = state.commissions[0] || { name: '', amount: null, cccd: '', phone: '' };
-        const c2 = state.commissions[1] || { name: '', amount: null, cccd: '', phone: '' };
         document.getElementById('commName1').value = c1.name || '';
         document.getElementById('commAmt1').value = formatMoney(c1.amount, true);
         document.getElementById('commCccd1').value = c1.cccd || '';
         document.getElementById('commPhone1').value = c1.phone || '';
-        document.getElementById('commName2').value = c2.name || '';
-        document.getElementById('commAmt2').value = formatMoney(c2.amount, true);
-        document.getElementById('commCccd2').value = c2.cccd || '';
-        document.getElementById('commPhone2').value = c2.phone || '';
 
         document.getElementById('bonusPriceDiff').value = formatMoney(state.bonusPriceDiff, true);
         document.getElementById('bonusHot').value = formatMoney(state.bonusHot, true);
@@ -5253,7 +5242,6 @@ Tặng BHVC 2 Năm:</textarea></td>
           });
         };
         bindComm(0, '1');
-        bindComm(1, '2');
 
         bindMoneyInput(document.getElementById('bonusPriceDiff'), (val) => { state.bonusPriceDiff = val; });
         bindMoneyInput(document.getElementById('bonusHot'), (val) => { state.bonusHot = val; });
