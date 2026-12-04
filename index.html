@@ -2297,7 +2297,20 @@
 #pdiSheet .pdi-choices{margin-top:2mm;}
 @media print{#pdiSheet .pdi-field{outline:0!important;background:transparent!important;}#pdiSheet .pdi-field:focus-within .pdi-entry-guide{visibility:visible;}#pdiSheet .pdi-entry-guide{color:#000!important;}}
 
-</style>
+
+    #worksheetWorkspace.excel-layout .a4-sheet .no-print {display:none!important;}
+    #worksheetWorkspace.excel-layout .promo-line, #worksheetWorkspace .promo-line {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:start;}
+    #worksheetWorkspace .promo-line-amt {text-align:right;white-space:nowrap!important;}
+    #worksheetWorkspace.excel-layout .promo-body-cell {height:auto;min-height:122px;}
+    @media print { #worksheetWorkspace .promo-line {break-inside:avoid;} }
+
+    .delivery-date-wrap {position:relative;display:flex;align-items:center;}
+    .delivery-date-wrap #deliveryTime {min-width:0;flex:1;}
+    .delivery-calendar {border:0;background:transparent;color:#64748b;cursor:pointer;padding:0 3px;font-size:12px;}
+    #deliveryNative {position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;}
+    .delivery-month-check {display:flex;justify-content:center;align-items:center;gap:4px;font:10px 'Segoe UI',Arial,sans-serif;color:#64748b;cursor:pointer;font-weight:500;}
+    .delivery-month-check input {margin:0;width:12px;height:12px;accent-color:#1464f4;}
+    </style>
 </head>
 <body data-active-tab="worksheet">
   <!-- ======================== TOP TOOLBAR (SCREEN ONLY) ======================== -->
@@ -2347,12 +2360,13 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span>Nhập</span>
         </button>
-        <button type="button" class="btn btn-excel-export" id="btnExportExcelTop" title="Xuất toàn bộ danh sách Worksheet đã lưu ra file Excel (.xlsx)">
+        <button type="button" class="btn btn-excel-export" id="btnExportExcelTop" title="Xuất Worksheet hiện tại theo form (.xlsx)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Xuất</span>
+          <span>Xuất Excel</span>
         </button>
       </div>
 
+      <button type="button" class="btn" id="btnExportWorksheetPDF" title="Lưu PDF dạng văn bản, không đặt mật khẩu hoặc hạn chế chỉnh sửa">Xuất PDF</button>
       <!-- Vùng riêng: Quản lý phiếu & Tiến trình -->
       <div class="toolbar-group" aria-label="Quản lý phiếu và tiến trình">
         <button type="button" class="btn" id="btnNewForm" title="Tạo phiếu trắng mới">
@@ -2486,7 +2500,7 @@
               </tr>
               <tr>
                 <td class="lbl">Dự kiến TG giao xe:</td>
-                <td class="val-c"><input id="deliveryTime" class="f-input b c" type="text" /></td>
+                <td class="val-c"><div class="delivery-date-wrap"><input id="deliveryTime" class="f-input b c" type="text" aria-label="Dự kiến thời gian giao xe"/><button type="button" id="deliveryCalendar" class="delivery-calendar no-print" title="Mở lịch" aria-label="Mở lịch">▦</button><input type="date" id="deliveryNative" class="no-print" aria-label="Chọn thời gian giao xe" tabindex="-1"/></div><label class="delivery-month-check no-print"><input type="checkbox" id="deliveryFormat"/> Chỉ tháng/năm</label></td>
               </tr>
               <tr>
                 <td class="lbl">Địa điểm giao xe:</td>
@@ -2793,13 +2807,13 @@
                 </select>
               </div>
             </div>
-            <div id="feeAreaNote" class="fee-area-note" style="display: none;">
+            <div id="bhvcQuotes" style="font-size:12px"></div><details id="bhvcDetails" style="font-size:12px"><summary style="cursor:pointer;font-weight:700;color:#1464f4">Ẩn/hiện bảng khung BH vật chất</summary><div id="bhvcGrid" style="overflow:auto;margin-top:8px"></div></details><div id="feeAreaNote" class="fee-area-note" style="display: none;">
               <strong>TP. Phan Thiết cũ gồm:</strong> P. Hàm Thắng, P. Bình Thuận, P. Mũi Né, P. Phú Thủy, P. Phan Thiết, P. Tiến Thành, Xã Tuyên Quang.
             </div>
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 2px;">
               <label class="check-label" for="chkAutoBhvc" style="font-size: 12px;">
-                <input type="checkbox" id="chkAutoBhvc" />
-                <span>Tự cập nhật BHVC theo Giá XHĐ</span>
+                <input type="checkbox" id="chkAutoBhvc" checked />
+                <span>Tự cập nhật biểu phí theo xe / Giá XHĐ</span>
               </label>
               <button type="button" class="btn btn-sm btn-primary" id="btnApplyStandardFees">Áp dụng bảng phí</button>
             </div>
@@ -2853,10 +2867,8 @@
               <span>Tự tính mục <strong>Còn lại</strong> (Giá đóng deal − Đặt cọc − Lần 2)</span>
             </label>
             <div class="tool-btn-grid">
+              <button type="button" class="btn btn-sm btn-excel-export" id="btnExportCurrentExcel">Xuất Excel theo form</button>
               <button type="button" class="btn btn-sm" id="btnImportExcelSide" style="background: #f0fdf4; border-color: #86efac; color: #166534;">Nhập Excel (.xlsx)</button>
-              <button type="button" class="btn btn-sm" id="btnImportJson">Nhập JSON</button>
-              <button type="button" class="btn btn-sm" id="btnExportCurrentJson" style="grid-column: 1 / -1;">Xuất JSON phiếu hiện tại</button>
-              <input type="file" id="jsonFileInput" accept=".json,application/json" style="display: none;" />
               <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display: none;" />
             </div>
           </div>
@@ -3435,7 +3447,6 @@ Tặng BHVC 2 Năm:</textarea></td>
       <button type="button" class="btn btn-sm" id="btnSaveAsNew">Lưu bản mới</button>
       <button type="button" class="btn btn-sm" id="btnExportAllExcel" style="background: #15803d; border-color: #15803d; color: #ffffff;">Xuất Excel</button>
       <button type="button" class="btn btn-sm" id="btnImportAllExcel" style="background: #f0fdf4; border-color: #86efac; color: #166534;">Nhập Excel</button>
-      <button type="button" class="btn btn-sm" id="btnExportAllJson">JSON</button>
     </div>
   </aside>
 
@@ -3492,7 +3503,7 @@ Tặng BHVC 2 Năm:</textarea></td>
         insurer: 'PJICO',
         roadTerm: '1y',
         serviceArea: 'binhthuan',
-        autoBhvc: false
+        autoBhvc: true
       };
 
       /* Chính sách Mãnh liệt vì Tương lai xanh 2 (TLX2) */
@@ -3656,7 +3667,7 @@ Tặng BHVC 2 Năm:</textarea></td>
           ? `${(rate * 100).toFixed(rate * 100 % 1 === 0 ? 1 : (String(rate * 100).split('.')[1]?.length > 2 ? 4 : 2))}%${minFee > 0 && rawAmount < minFee ? ' (tối thiểu)' : ''}`
           : (note || '—');
 
-        return { amount, rateLabel };
+        return { amount, rateLabel, rate, minFee };
       }
 
       function calcStandardFeeBreakdown() {
@@ -3755,6 +3766,32 @@ Tặng BHVC 2 Năm:</textarea></td>
         return 0;
       }
 
+      function renderBhvcGrid(cfg, vehicle, price) {
+        const bounds=[0,400e6,500e6,600e6,700e6,800e6,1000e6,Infinity];
+        const insurers=['PJICO','DBV','MIC','BIC','BAOMINH','BAOVIET','TASCO'];
+        const money=n=>formatMoney(n)+' đ';
+        let html='<div style="margin-bottom:6px">Khung theo xe và mục đích sử dụng hiện tại. Giá XHĐ: <b>'+money(price)+'</b></div><table style="border-collapse:collapse;width:100%;font-size:11px"><thead><tr><th>Hãng</th><th>Giá XHĐ (triệu)</th><th>Tỷ lệ / tối thiểu</th></tr></thead><tbody>';
+        for(const insurer of insurers){
+          const ranges=[];
+          for(let i=0;i<bounds.length-1;i++){
+            const b=calcBhvc(insurer,cfg.usage,vehicle,bounds[i]);
+            const label=b.rate===undefined?b.rateLabel:[b.rate?Number((b.rate*100).toFixed(5))+'%':'',b.minFee?'Min '+money(b.minFee):''].filter(Boolean).join(' · ')||'—';
+            const prev=ranges[ranges.length-1]; if(prev&&prev.label===label)prev.hi=bounds[i+1];else ranges.push({lo:bounds[i],hi:bounds[i+1],label});
+          }
+          for(const r of ranges){const active=insurer===cfg.insurer&&price>=r.lo&&price<r.hi;html+='<tr style="border-top:1px solid #cbd5e1;'+(active?'background:#dbeafe;color:#1e40af;font-weight:800':'')+'"><td>'+insurer+(active?' ✓':'')+'</td><td>'+ (r.hi===Infinity?'≥ '+r.lo/1e6:r.lo===0?'< '+r.hi/1e6:r.lo/1e6+' – < '+r.hi/1e6)+'</td><td>'+r.label+'</td></tr>';}
+        }
+        const actual=(state.costItems||[]).find(c=>/vật chất/i.test(c.label||'')); const expected=calcBhvc(cfg.insurer,cfg.usage,vehicle,price).amount;
+        html+='</tbody></table><p>Phí theo khung: <b>'+money(expected)+'</b><br>Phí trên WS: <b>'+(actual?money(actual.amount):'Chưa có')+'</b><br>'+(actual&&actual.amount===expected?'✓ Khớp bảng phí':'⚠ Kiểm tra lại phí trên WS')+'</p>';
+        document.getElementById('bhvcGrid').innerHTML=html;
+        const quotes=insurers.map(insurer=>({insurer,...calcBhvc(insurer,cfg.usage,vehicle,price)}));
+        const names={BAOMINH:'BẢO MINH',BAOVIET:'BẢO VIỆT',DBV:'DBV (BT)'};
+        const valid=price>0 && !!state.carModel;
+        const lowest=Math.min(...quotes.filter(q=>q.rate!==undefined&&q.amount>0).map(q=>q.amount));
+        document.getElementById('bhvcQuotes').innerHTML=valid?'<div style="margin:6px 0;font-weight:700">So sánh BHVC · Giá XHĐ '+money(price)+'</div><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th align="left">Hãng</th><th align="left">Biểu phí áp dụng</th><th align="right">Phí (đ)</th></tr></thead><tbody>'+quotes.map(q=>'<tr style="border-top:1px solid #cbd5e1;'+(q.insurer===cfg.insurer?'background:#dbeafe;font-weight:800':'')+'"><td><button type="button" class="btn btn-sm" data-quote-insurer="'+q.insurer+'">'+(names[q.insurer]||q.insurer)+(q.insurer===cfg.insurer?' ✓':'')+'</button></td><td>'+q.rateLabel+(q.minFee&&q.rate?' · Min '+formatMoney(q.minFee):'')+'</td><td align="right">'+(q.rate===undefined?'Liên hệ':formatMoney(q.amount)+(q.amount===lowest?' ★':''))+'</td></tr>').join('')+'</tbody></table><div style="margin-top:5px;color:#64748b">✓ Đang áp dụng · ★ Phí thấp nhất theo bảng hiện có. Chọn hãng để đổi báo giá.</div>':'Chọn xe và nhập giá để so sánh bảo hiểm.';
+        document.getElementById('bhvcQuotes').querySelectorAll('[data-quote-insurer]').forEach(btn=>btn.onclick=()=>{const sel=document.getElementById('feeInsurer');sel.value=btn.dataset.quoteInsurer;sel.dispatchEvent(new Event('change'));});
+
+      }
+
       function updateFeeCalculatorUI() {
         const extra = advancedColorSurcharge(state.carModel);
         document.getElementById('chkAdvancedColor').checked = !!state.advancedColor;
@@ -3766,6 +3803,7 @@ Tặng BHVC 2 Năm:</textarea></td>
         document.getElementById('feeSeatBadge').textContent = `${bd.vehicle.seats} chỗ`;
         document.getElementById('feeTlx2Tag').textContent = `TLX2: ${tlx2Rate}%`;
         document.getElementById('feeBhvcRateTag').textContent = `${bd.bhvc.rateLabel} (${formatMoney(bd.bhvc.amount)} đ)`;
+        renderBhvcGrid(cfg, bd.vehicle, computeTotals().closingPrice);
         document.getElementById('feeAreaNote').style.display = cfg.serviceArea === 'phanthiet' ? 'block' : 'none';
         document.getElementById('carModelPrint').textContent = state.carModel || '';
       }
@@ -4233,6 +4271,7 @@ Tặng BHVC 2 Năm:</textarea></td>
         merged.quoteDate = dateToIso(merged.quoteDate) || merged.quoteDate;
         for (const k of ['customerDob','idIssueDate','deliveryTime']) merged[k] = formatDateVN(merged[k]);
         merged.feeConfig = Object.assign({}, DEFAULT_FEE_CONFIG, raw?.feeConfig || {});
+        if (!raw?.feeConfig?.autoFeePreferenceV2) merged.feeConfig.autoBhvc = true;
         const rawExtra = raw?.extraForms || {};
         merged.extraForms = {
           shared: Object.assign({}, blank.extraForms.shared, rawExtra.shared || {}),
@@ -4321,7 +4360,22 @@ Tặng BHVC 2 Năm:</textarea></td>
         });
       }
 
+        function syncAutoBhvcIfEnabled() {
+          if (!state.feeConfig?.autoBhvc || !state.carModel || !(state.listPrice > 0)) return;
+          const bd = calcStandardFeeBreakdown();
+          const values = [bd.tax,bd.plate,bd.inspection,bd.tnds,bd.bhvc.amount,bd.roadFee,bd.serviceFee];
+          let changed=false;
+          values.forEach((amount,i)=>{
+            const item=state.costItems.find(it=>it.id==='c'+(i+1));
+            if (!item || (i===4 && bd.bhvc.rate===undefined)) return;
+            if(item.amount!==amount){item.amount=amount;changed=true;}
+            if(i===5 && item.label!==bd.roadLabel){item.label=bd.roadLabel;changed=true;}
+          });
+          if(changed){renderCostRows();renderCostConfigPanel();}
+        }
+
       function renderCalculationsAndPromos() {
+        syncAutoBhvcIfEnabled();
         const totals = computeTotals();
 
         document.getElementById('totalRelatedCosts').textContent = formatMoney(totals.totalRelated);
@@ -4458,6 +4512,8 @@ Tặng BHVC 2 Năm:</textarea></td>
         document.getElementById('carColor').value = state.carColor || '';
         document.getElementById('customerDob').value = state.customerDob || '';
         document.getElementById('deliveryTime').value = state.deliveryTime || '';
+        document.getElementById('deliveryFormat').checked = !!(monthVN(state.deliveryTime) && !validDateVN(state.deliveryTime)) || state.deliveryFormat === 'month';
+        syncDeliveryMode();
         document.getElementById('customerContact').value = state.customerContact || '';
         document.getElementById('deliveryLocation').value = state.deliveryLocation || '';
         document.getElementById('customerIdNumber').value = state.customerIdNumber || '';
@@ -4925,6 +4981,25 @@ Tặng BHVC 2 Năm:</textarea></td>
           .toLowerCase() || 'worksheet';
       }
 
+      function monthVN(v) {
+        const text=String(v||'').trim(), full=validDateVN(text);
+        if(full) return full.slice(3);
+        const m=text.match(/^(?:tháng\s*)?(\d{1,2})[.\/-](\d{4})$/i);
+        return m && +m[1]>=1 && +m[1]<=12 ? m[1].padStart(2,'0')+'/'+m[2]:'';
+      }
+      function syncDeliveryPicker(){
+        const el=document.getElementById('deliveryTime'), picker=document.getElementById('deliveryNative');
+        const month=document.getElementById('deliveryFormat').checked;
+        picker.type=month?'month':'date';
+        picker.value=month?(monthVN(el.value)?monthVN(el.value).split('/').reverse().join('-'):''):dateToIso(el.value);
+      }
+      function syncDeliveryMode(){
+        const el=document.getElementById('deliveryTime'), month=document.getElementById('deliveryFormat').checked;
+        el.placeholder=month?'mm/yyyy':'dd/mm/yyyy';
+        if(month && monthVN(el.value)) el.value=monthVN(el.value);
+        state.deliveryFormat=month?'month':'day';state.deliveryTime=el.value;
+        syncDeliveryPicker();
+      }
       function bindEvents() {
         const textBindings = [
           ['tvbhName', 'tvbhName'],
@@ -4952,7 +5027,32 @@ Tặng BHVC 2 Năm:</textarea></td>
           });
         });
 
-        ['quoteDate','customerDob','idIssueDate','deliveryTime'].forEach(id => bindVNDate(document.getElementById(id), v => { state[id] = id === 'quoteDate' ? dateToIso(v) : v; renderCalculationsAndPromos(); scheduleAutosave(); }, id === 'deliveryTime'));
+        ['quoteDate','customerDob','idIssueDate'].forEach(id => bindVNDate(document.getElementById(id), v => { state[id] = id === 'quoteDate' ? dateToIso(v) : v; renderCalculationsAndPromos(); scheduleAutosave(); }, id === 'deliveryTime'));
+        const deliveryMode = () => document.getElementById('deliveryFormat').checked ? 'month' : 'day';
+        const deliveryInput = document.getElementById('deliveryTime');
+        const deliveryPicker = document.getElementById('deliveryNative');
+        document.getElementById('deliveryFormat').addEventListener('change',()=>{
+          const mode=deliveryMode();
+          if(mode==='month' && validDateVN(deliveryInput.value)) state.deliveryPreviousDay=validDateVN(deliveryInput.value);
+          if(mode==='day' && monthVN(deliveryInput.value) && !validDateVN(deliveryInput.value)) {
+            const previous=validDateVN(state.deliveryPreviousDay);
+            deliveryInput.value=previous && monthVN(previous)===monthVN(deliveryInput.value)?previous:'';
+          }
+          syncDeliveryMode(); renderCalculationsAndPromos(); scheduleAutosave();
+        });
+        document.getElementById('deliveryCalendar').addEventListener('click',()=>{
+          syncDeliveryPicker();
+          try { deliveryPicker.showPicker(); } catch (_) { deliveryPicker.focus(); }
+        });
+        deliveryPicker.addEventListener('change',()=>{
+          deliveryInput.value=deliveryPicker.type==='month'?deliveryPicker.value.split('-').reverse().join('/'):formatDateVN(deliveryPicker.value);
+          deliveryInput.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        deliveryInput.addEventListener('blur',()=>{
+          const v=deliveryMode()==='month'?monthVN(deliveryInput.value):validDateVN(deliveryInput.value);
+          if(v){deliveryInput.value=v;state.deliveryTime=v;syncDeliveryPicker();renderCalculationsAndPromos();scheduleAutosave();}
+          else if(deliveryInput.value.trim()) showToast('Kiểm tra định dạng thời gian giao xe: '+deliveryInput.placeholder);
+        });
         ['extDob','extIssueDate'].forEach(id => bindVNDate(document.getElementById(id)));
         document.querySelectorAll('.pay-choice').forEach((el) => {
           const activate = () => {
@@ -5133,17 +5233,6 @@ Tặng BHVC 2 Năm:</textarea></td>
         });
 
         // Fee Calculator Controls
-        function syncAutoBhvcIfEnabled() {
-          if (!state.feeConfig?.autoBhvc) return;
-          const bd = calcStandardFeeBreakdown();
-          const bhvcItem = (state.costItems || []).find((it) => /vật chất/i.test(it.label || ''));
-          if (bhvcItem && bhvcItem.amount !== bd.bhvc.amount) {
-            bhvcItem.amount = bd.bhvc.amount;
-            renderCostRows();
-            renderCostConfigPanel();
-          }
-        }
-
         const feeBindings = [
           ['feeCustomerGroup', 'customerGroup'],
           ['feeUsage', 'usage'],
@@ -5166,6 +5255,7 @@ Tặng BHVC 2 Năm:</textarea></td>
         document.getElementById('chkAutoBhvc').addEventListener('change', (e) => {
           if (!state.feeConfig) state.feeConfig = Object.assign({}, DEFAULT_FEE_CONFIG);
           state.feeConfig.autoBhvc = e.target.checked;
+          state.feeConfig.autoFeePreferenceV2 = true;
           syncAutoBhvcIfEnabled();
           renderCalculationsAndPromos();
           scheduleAutosave();
@@ -5495,19 +5585,6 @@ Tặng BHVC 2 Năm:</textarea></td>
             renderRecordsDrawer();
             showToast('Đã xóa tiến trình');
           }
-        });
-
-        document.getElementById('btnExportCurrentJson').addEventListener('click', () => {
-          const name = `worksheet-${slugify(state.customerName)}-${state.quoteDate || 'draft'}.json`;
-          downloadJson({ type: 'vinfast-worksheet-single', version: 1, data: state }, name);
-          showToast('Đã xuất file JSON phiếu hiện tại');
-        });
-
-        document.getElementById('btnExportAllJson').addEventListener('click', () => {
-          const records = getSavedRecords();
-          const today = dateToIso(new Date().toLocaleDateString('vi-VN'));
-          downloadJson({ type: 'vinfast-worksheet-backup', version: 1, records }, `vinfast-worksheets-backup-${today}.json`);
-          showToast(`Đã sao lưu ${records.length} tiến trình ra file JSON`);
         });
 
         /* ======================== EXPORT SAVED WORKSHEETS TO EXCEL (.XLSX) ======================== */
@@ -5842,8 +5919,106 @@ Tặng BHVC 2 Năm:</textarea></td>
           }
         }
 
+        // Export individual payment choices and promotion lines as editable Excel cells.
+        async function exportCurrentFormExcel(){
+          const workspace=document.getElementById('worksheetWorkspace');
+          try {
+            if(document.body.dataset.activeTab && document.body.dataset.activeTab!=='worksheet') switchTab('worksheet');
+            await loadExternalScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',()=>!!window.ExcelJS);
+            const wb=new ExcelJS.Workbook();
+            const ws=wb.addWorksheet('WORKSHEET',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.4,bottom:.4,header:0,footer:0}}});
+            const pages=['a4Sheet','a4SheetPage2'].map(id=>document.getElementById(id));
+            workspace.classList.add('excel-layout');
+            autoResizeAllTextareas();
+            const line={style:'thin',color:{argb:'FF000000'}};
+            const collect=page=>{
+              const out=[];
+              const add=(n,r,extra={})=>out.push({n,r,...extra});
+              for(const n of page.querySelectorAll('td,th,.banner-bar,.sig-cell,.sig-cell-bottom')){
+                const r=n.getBoundingClientRect();
+                if(!r.width||!r.height||n.querySelector('td,th'))continue;
+                if(n.classList.contains('pay-split-cell')){
+                  const choices=[...n.querySelectorAll('.pay-choice')];
+                  choices.forEach((e,i)=>{
+                    const mid=(r.left+r.right)/2;
+                    add(e,{left:i?mid:r.left,right:i?r.right:mid,top:r.top,bottom:r.bottom},{raw:(e.getAttribute('aria-checked')==='true'?'[X] ':'[ ] ')+(e.dataset.pay==='cash'?'Tiền mặt':'Trả góp'),align:'center',border:'full',bold:true});
+                  });
+                }else if(n.classList.contains('promo-body-cell')){
+                  const rows=[...n.querySelectorAll('.promo-line')];
+                  const split=r.left+(r.right-r.left)*.66;
+                  let top=r.top;
+                  rows.forEach((row,i)=>{
+                    const bottom=i===rows.length-1?Math.min(r.bottom,Math.max(top+20,row.getBoundingClientRect().bottom+3)):Math.min(r.bottom,row.getBoundingClientRect().bottom+3);
+                    const a=row.firstElementChild,b=row.lastElementChild;
+                    add(a,{left:r.left,right:split,top,bottom},{raw:a.textContent.trim(),align:'left',border:'promoLeft',last:bottom>=r.bottom-1,bold:false});
+                    add(b,{left:split,right:r.right,top,bottom},{raw:b.textContent.trim(),align:'right',border:'promoRight',last:bottom>=r.bottom-1,bold:false,money:true});
+                    top=bottom;
+                  });
+                  if(r.bottom-top>1)add(n,{left:r.left,right:r.right,top,bottom:r.bottom},{raw:'',border:'promoEnd'});
+                }else add(n,r);
+              }
+              return out;
+            };
+            function edges(values){const a=[];for(const v of values.sort((x,y)=>x-y)){if(!a.length||v-a[a.length-1]>1)a.push(v);}return a;}
+            const snapshots=pages.map(page=>({rect:page.getBoundingClientRect(),boxes:collect(page)}));
+            const xs=edges(snapshots.flatMap(({rect,boxes})=>boxes.flatMap(({r})=>[r.left-rect.left,r.right-rect.left])));
+            xs.slice(0,-1).forEach((x,i)=>{const px=xs[i+1]-x;ws.getColumn(i+1).width=Math.max(.08,px>=12?(px-5)/7:px/12);});
+            const nearest=(arr,v)=>arr.reduce((best,x,i)=>Math.abs(x-v)<Math.abs(arr[best]-v)?i:best,0);
+            let offset=0;
+            for(const {rect,boxes} of snapshots){
+              if(!rect.width)throw new Error('Mở tab Worksheet trước khi xuất');
+              const ys=edges(boxes.flatMap(b=>[b.r.top,b.r.bottom]));
+              const heights=ys.slice(0,-1).map((y,i)=>Math.max(2,(ys[i+1]-y)*.75));
+              for(const box of boxes){
+                const {n,r}=box;
+                const c1=nearest(xs,r.left-rect.left)+1,c2=nearest(xs,r.right-rect.left),i1=nearest(ys,r.top),i2=nearest(ys,r.bottom),r1=offset+i1+1,r2=offset+i2;
+                if(c2<c1||r2<r1)continue;
+                const controls=[...n.querySelectorAll('input,textarea,select')].filter(e=>!e.closest('.no-print')&&!e.matches('.native-calendar'));
+                const clone=n.cloneNode(true);
+                clone.querySelectorAll('.no-print,.worksheet-print-value,.print-only-date,.native-calendar,.calendar-icon').forEach(e=>e.remove());
+                [...clone.querySelectorAll('input,textarea,select')].forEach((e,i)=>{const original=controls[i];e.replaceWith(document.createTextNode(!original?'':original.tagName==='SELECT'?(original.selectedOptions[0]?.textContent||''):original.value));});
+                clone.querySelectorAll('br').forEach(e=>e.replaceWith(document.createTextNode('\n')));
+                const raw=box.raw!==undefined?box.raw:clone.textContent.trim();
+                const money=box.money||controls.some(e=>e.classList.contains('tabular')&&e.inputMode==='numeric'&&!/date|dob|cccd|phone|contact|idnumber/i.test(e.id))||(!controls.length&&/^-?(?:\d+,)+\d{3}$/.test(raw));
+                if(c2>c1||r2>r1)ws.mergeCells(r1,c1,r2,c2);
+                const cell=ws.getCell(r1,c1);
+                cell.value=money&&/^-?[\d,]+$/.test(raw)?Number(raw.replace(/,/g,'')):raw;
+                if(typeof cell.value==='number')cell.numFmt='#,##0';
+                const cs=getComputedStyle(n),fs=controls[0]?getComputedStyle(controls[0]):cs;
+                const size=Math.max(9,parseFloat(fs.fontSize)*.75);
+                const horizontal=box.align||(fs.textAlign==='right'?'right':fs.textAlign==='center'?'center':'left');
+                cell.font={name:'Times New Roman',size,bold:box.bold??(Number(fs.fontWeight)>=600),color:{argb:'FF000000'}};
+                cell.alignment={horizontal,vertical:n.matches('.sig-cell,.sig-cell-bottom')?'top':'middle',wrapText:true,indent:horizontal==='left'&&!n.matches('.sig-cell,.sig-cell-bottom')?1:0};
+                if(/252, 228, 214/.test(cs.backgroundColor)||n.classList.contains('banner-bar'))cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFCE4D6'}};
+                if(box.border==='promoLeft')cell.border={left:line,...(box.last?{bottom:line}:{})};
+                else if(box.border==='promoRight')cell.border={right:line,...(box.last?{bottom:line}:{})};
+                else if(box.border==='promoEnd')cell.border={left:line,right:line,bottom:line};
+                else if(box.border==='full'||n.matches('td,th,.banner-bar'))cell.border={top:line,bottom:line,left:line,right:line};
+                // Merged cells do not auto-fit in Excel; reserve enough height for wrapped text.
+                if(raw){
+                  const width=Math.max(12,r.right-r.left-14);
+                  const ctx=fitCanvas;ctx.font=`${cell.font.bold?'bold':'normal'} ${size*4/3}px Times New Roman`;
+                  const count=raw.split('\n').reduce((sum,t)=>sum+Math.max(1,Math.ceil(ctx.measureText(t).width/width)),0);
+                  const need=count*(size*1.35)+5;
+                  const have=heights.slice(i1,i2).reduce((a,b)=>a+b,0);
+                  if(need>have)heights[i2-1]+=need-have;
+                }
+              }
+              heights.forEach((h,i)=>ws.getRow(offset+i+1).height=Math.min(409,h));
+              offset+=ys.length+1;
+              if(rect===snapshots[0].rect)ws.getRow(offset).addPageBreak();
+            }
+            ws.views=[{showGridLines:false}];
+            workspace.classList.remove('excel-layout');autoResizeAllTextareas();
+            const buf=await wb.xlsx.writeBuffer();const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='worksheet-'+slugify(state.customerName)+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);showToast('Đã xuất Excel theo form Worksheet');
+          }catch(e){console.error(e);showToast('Không xuất được form Excel: '+e.message);}
+          finally{workspace.classList.remove('excel-layout');autoResizeAllTextareas();}
+        }
+
         document.getElementById('btnExportAllExcel').addEventListener('click', exportWorksheetsToExcel);
-        document.getElementById('btnExportExcelTop').addEventListener('click', exportWorksheetsToExcel);
+        document.getElementById('btnExportWorksheetPDF').addEventListener('click',()=>{switchTab('worksheet');openPrintVerifyModal();showToast('Chọn In 2 mặt, sau đó chọn Lưu dưới dạng PDF trong hộp thoại in.');});
+        document.getElementById('btnExportExcelTop').addEventListener('click', exportCurrentFormExcel);
+        document.getElementById('btnExportCurrentExcel').addEventListener('click', exportCurrentFormExcel);
         document.getElementById('btnImportExcelTop').addEventListener('click', () => document.getElementById('excelFileInput').click());
         document.getElementById('btnImportExcelSide').addEventListener('click', () => document.getElementById('excelFileInput').click());
         document.getElementById('btnImportAllExcel').addEventListener('click', () => document.getElementById('excelFileInput').click());
@@ -5851,43 +6026,6 @@ Tặng BHVC 2 Năm:</textarea></td>
           const f = e.target.files?.[0];
           if (f) await importWorksheetsFromExcelFile(f);
           e.target.value = '';
-        });
-
-        document.getElementById('btnImportJson').addEventListener('click', () => {
-          document.getElementById('jsonFileInput').click();
-        });
-
-        document.getElementById('jsonFileInput').addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            try {
-              const parsed = JSON.parse(String(reader.result));
-              if (parsed.type === 'vinfast-worksheet-single' && parsed.data) {
-                state = normalizeState(parsed.data);
-                populateFormFromState();
-                scheduleAutosave();
-                showToast('Đã nạp phiếu từ file JSON');
-              } else if (parsed.type === 'vinfast-worksheet-backup' && Array.isArray(parsed.records)) {
-                const existing = getSavedRecords();
-                const map = new Map(existing.map((r) => [r.id, r]));
-                parsed.records.forEach((r) => {
-                  if (r && r.id && r.data) map.set(r.id, r);
-                });
-                const merged = Array.from(map.values()).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-                setSavedRecords(merged);
-                renderRecordsDrawer();
-                showToast(`Đã nhập ${parsed.records.length} tiến trình từ file sao lưu`);
-              } else {
-                showToast('File JSON không đúng định dạng Worksheet');
-              }
-            } catch {
-              showToast('Không thể đọc file JSON');
-            }
-            e.target.value = '';
-          };
-          reader.readAsText(file);
         });
 
         window.addEventListener('beforeprint', autoResizeAllTextareas);
