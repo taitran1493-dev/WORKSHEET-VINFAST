@@ -2305,11 +2305,27 @@
     @media print { #worksheetWorkspace .promo-line {break-inside:avoid;} }
 
     .delivery-date-wrap {position:relative;display:flex;align-items:center;}
-    .delivery-date-wrap #deliveryTime {min-width:0;flex:1;}
+    .delivery-date-wrap #deliveryTime {min-width:0;flex:1;text-align:center;padding:1px 18px;}
+    .delivery-date-wrap .delivery-calendar {position:absolute;right:0;top:50%;transform:translateY(-50%);}
+    #idIssuePlace, #idIssueDate {white-space:nowrap;text-align:center;padding:1px 0;}
+    #wsCustomerInfo td:has(#idIssueDate), #wsCustomerInfo td:has(#idIssuePlace) {padding:2.5px 3px;}
+    @media print { #idIssueDate + .worksheet-print-value {text-align:center;white-space:nowrap;overflow-wrap:normal;} }
+    @media print { .delivery-date-wrap #deliveryTime {padding:1px 2px;} .delivery-date-wrap + .worksheet-print-value, #idIssuePlace + .worksheet-print-value {text-align:center!important;white-space:nowrap!important;overflow-wrap:normal!important;} }
     .delivery-calendar {border:0;background:transparent;color:#64748b;cursor:pointer;padding:0 3px;font-size:12px;}
     #deliveryNative {position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;}
     .delivery-month-check {display:flex;justify-content:center;align-items:center;gap:4px;font:10px 'Segoe UI',Arial,sans-serif;color:#64748b;cursor:pointer;font-weight:500;}
     .delivery-month-check input {margin:0;width:12px;height:12px;accent-color:#1464f4;}
+
+    #a4Sheet td, #a4Sheet th, #a4SheetPage2 td, #a4SheetPage2 th { overflow-wrap:anywhere; }
+    #a4Sheet td.lbl { white-space:nowrap; overflow-wrap:normal; }
+    #a4Sheet .pay-split-inner {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+    #a4Sheet .pay-choice {white-space:nowrap;gap:2px;min-width:0;padding:2px;}
+    #a4Sheet .pay-choice .pay-symbol {font-size:1em;flex-shrink:0;}
+    #a4Sheet .pay-choice > span {min-width:0;white-space:nowrap;}
+    #a4Sheet .worksheet-print-value, #a4SheetPage2 .worksheet-print-value {max-width:100%;min-width:0;}
+    #a4Sheet .promo-line {grid-template-columns:minmax(0,1fr) minmax(0,auto);}
+    #a4Sheet .promo-line-amt {max-width:100%;}
+    #a4Sheet .print-only-date {max-width:100%;}
     </style>
 </head>
 <body data-active-tab="worksheet">
@@ -2433,12 +2449,12 @@
 
         <!-- 2. CUSTOMER INFO (LEFT 60.5%) & QUOTE/VEHICLE INFO (RIGHT 38.3%) -->
         <div class="split-row">
-          <!-- Left Box (27% lbl | 25% date | 48% issuePlace -> ZERO CROPPING) -->
-          <table class="std-box">
+          <!-- Customer information: compact date column, flexible issuing authority column -->
+          <table class="std-box" id="wsCustomerInfo">
             <colgroup>
               <col style="width: 27%;" />
-              <col style="width: 25%;" />
-              <col style="width: 48%;" />
+              <col id="wsIssueDateCol" style="width: 19%;" />
+              <col id="wsIssuePlaceCol" style="width: 54%;" />
             </colgroup>
             <tbody>
               <tr>
@@ -2468,7 +2484,7 @@
               <tr>
                 <td class="lbl">Ngày cấp/Nơi cấp:</td>
                 <td class="val-c"><input id="idIssueDate" class="f-input b c tabular" type="text" placeholder="dd/mm/yyyy" /></td>
-                <td class="val-c"><textarea id="idIssuePlace" class="f-textarea auto-grow compact" rows="1"></textarea></td>
+                <td class="val-c"><input id="idIssuePlace" class="f-input b c" type="text" aria-label="Nơi cấp giấy tờ" /></td>
               </tr>
             </tbody>
           </table>
@@ -2507,7 +2523,7 @@
                 <td class="val-c"><textarea id="deliveryLocation" class="f-textarea auto-grow" rows="1"></textarea></td>
               </tr>
               <tr>
-                <td class="lbl">Phương thức thanh toán:</td>
+                <td class="lbl ws-single-label">Phương thức thanh toán:</td>
                 <td class="pay-split-cell">
                   <div class="pay-split-inner" role="radiogroup" aria-label="Phương thức thanh toán">
                     <span class="pay-choice" data-pay="installment" tabindex="0" role="radio" aria-checked="true">
@@ -4204,11 +4220,49 @@ Tặng BHVC 2 Năm:</textarea></td>
       }
 
       const fitCanvas = document.createElement('canvas').getContext('2d');
+      function balanceIssueColumns() {
+        const table = document.getElementById('wsCustomerInfo');
+        const date = document.getElementById('idIssueDate');
+        if (!table || !date || !table.clientWidth || !fitCanvas) return;
+        date.style.fontSize = '';
+        const cs = getComputedStyle(date);
+        fitCanvas.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const width = table.clientWidth;
+        // Reserve only the actual date width plus cell padding, and leave the rest to the authority.
+        const textWidth = fitCanvas.measureText(date.value || date.placeholder || 'dd/mm/yyyy').width;
+        const pct = Math.max(15, Math.min(25, (textWidth + 15) / width * 100));
+        document.getElementById('wsIssueDateCol').style.width = pct + '%';
+        document.getElementById('wsIssuePlaceCol').style.width = (73 - pct) + '%';
+      }
       function fitWorksheetFields() {
+        balanceIssueColumns();
+        // Fit short labels and both payment choices without hiding characters.
+        const fitLine = (el, value, reserve=4) => {
+          if (!el.clientWidth || !fitCanvas) return;
+          el.style.fontSize = '';
+          const st=getComputedStyle(el), base=parseFloat(st.fontSize);
+          const available=el.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight)-reserve;
+          fitCanvas.font=`${st.fontWeight} ${base}px ${st.fontFamily}`;
+          const measured=fitCanvas.measureText(value).width;
+          if(available>0 && measured>available) el.style.fontSize=(base*available/measured)+'px';
+        };
+        document.querySelectorAll('#a4Sheet td.lbl').forEach(el=>fitLine(el,el.textContent.trim()));
+        document.querySelectorAll('#a4Sheet .pay-choice').forEach(el=>fitLine(el,el.textContent.trim().replace(/\s+/g,' '),9));
+        document.querySelectorAll('#a4Sheet .print-only-date').forEach(el=>fitLine(el,el.textContent.trim()));
         document.querySelectorAll('.a4-sheet:not(.source-pdi):not(.source-invoice) input.f-input, .a4-sheet:not(.source-pdi):not(.source-invoice) select.f-select').forEach(el => {
           if (!el.clientWidth) {
-            const mirror = (el.closest(".calendar-wrap") || el).nextElementSibling;
-            if (mirror?.classList.contains("worksheet-print-value")) mirror.textContent = el.value;
+            const mirror = (el.closest(".calendar-wrap,.delivery-date-wrap") || el).nextElementSibling;
+            if (mirror?.classList.contains("worksheet-print-value")) {
+              mirror.textContent = el.value;
+              mirror.style.whiteSpace = "nowrap";
+              if (mirror.clientWidth && fitCanvas) {
+                const style = getComputedStyle(mirror);
+                const base = 9.8 * 4 / 3;
+                fitCanvas.font = `${style.fontWeight} ${base}px ${style.fontFamily}`;
+                const measured = fitCanvas.measureText(el.value).width;
+                mirror.style.fontSize = `${Math.min(base, base * Math.max(1, mirror.clientWidth - 3) / Math.max(1, measured))}px`;
+              }
+            }
             return;
           }
           el.style.fontSize = '';
@@ -4222,7 +4276,7 @@ Tặng BHVC 2 Năm:</textarea></td>
             if (measured > width) el.style.fontSize = `${Math.max(1, size * width / measured)}px`;
           }
           if (el.tagName !== 'INPUT' || el.id === 'quoteDate') return;
-          const source = el.closest('.calendar-wrap') || el;
+          const source = el.closest('.calendar-wrap,.delivery-date-wrap') || el;
           source.classList.add('worksheet-print-source');
           let mirror = source.nextElementSibling;
           if (!mirror || !mirror.classList.contains('worksheet-print-value')) {
@@ -4233,7 +4287,8 @@ Tặng BHVC 2 Năm:</textarea></td>
           mirror.textContent = el.value;
           mirror.style.fontWeight = cs.fontWeight;
           mirror.style.textAlign = cs.textAlign;
-          mirror.style.fontSize = size + 'px';
+          mirror.style.fontSize = (el.id === 'idIssuePlace' || el.id === 'idIssueDate' || el.id === 'deliveryTime' ? parseFloat(getComputedStyle(el).fontSize) : size) + 'px';
+          mirror.style.whiteSpace = 'nowrap';
         });
       }
 
@@ -4984,8 +5039,12 @@ Tặng BHVC 2 Năm:</textarea></td>
       function monthVN(v) {
         const text=String(v||'').trim(), full=validDateVN(text);
         if(full) return full.slice(3);
-        const m=text.match(/^(?:tháng\s*)?(\d{1,2})[.\/-](\d{4})$/i);
+        const m=text.match(/^(?:tháng\s*)?(\d{1,2})\s*[.\/-]\s*(\d{4})$/i);
         return m && +m[1]>=1 && +m[1]<=12 ? m[1].padStart(2,'0')+'/'+m[2]:'';
+      }
+      function displayMonthVN(v){
+        const m=monthVN(v); if(!m) return "";
+        const [month,year]=m.split("/"); return `Tháng ${Number(month)} - ${year}`;
       }
       function syncDeliveryPicker(){
         const el=document.getElementById('deliveryTime'), picker=document.getElementById('deliveryNative');
@@ -4995,8 +5054,8 @@ Tặng BHVC 2 Năm:</textarea></td>
       }
       function syncDeliveryMode(){
         const el=document.getElementById('deliveryTime'), month=document.getElementById('deliveryFormat').checked;
-        el.placeholder=month?'mm/yyyy':'dd/mm/yyyy';
-        if(month && monthVN(el.value)) el.value=monthVN(el.value);
+        el.placeholder=month?'Tháng x - yyyy':'dd/mm/yyyy';
+        if(month && monthVN(el.value)) el.value=displayMonthVN(el.value);
         state.deliveryFormat=month?'month':'day';state.deliveryTime=el.value;
         syncDeliveryPicker();
       }
@@ -5045,11 +5104,11 @@ Tặng BHVC 2 Năm:</textarea></td>
           try { deliveryPicker.showPicker(); } catch (_) { deliveryPicker.focus(); }
         });
         deliveryPicker.addEventListener('change',()=>{
-          deliveryInput.value=deliveryPicker.type==='month'?deliveryPicker.value.split('-').reverse().join('/'):formatDateVN(deliveryPicker.value);
+          deliveryInput.value=deliveryPicker.type==='month'?displayMonthVN(deliveryPicker.value.split('-').reverse().join('/')):formatDateVN(deliveryPicker.value);
           deliveryInput.dispatchEvent(new Event('input',{bubbles:true}));
         });
         deliveryInput.addEventListener('blur',()=>{
-          const v=deliveryMode()==='month'?monthVN(deliveryInput.value):validDateVN(deliveryInput.value);
+          const v=deliveryMode()==='month'?displayMonthVN(deliveryInput.value):validDateVN(deliveryInput.value);
           if(v){deliveryInput.value=v;state.deliveryTime=v;syncDeliveryPicker();renderCalculationsAndPromos();scheduleAutosave();}
           else if(deliveryInput.value.trim()) showToast('Kiểm tra định dạng thời gian giao xe: '+deliveryInput.placeholder);
         });
@@ -5985,10 +6044,12 @@ Tặng BHVC 2 Năm:</textarea></td>
                 cell.value=money&&/^-?[\d,]+$/.test(raw)?Number(raw.replace(/,/g,'')):raw;
                 if(typeof cell.value==='number')cell.numFmt='#,##0';
                 const cs=getComputedStyle(n),fs=controls[0]?getComputedStyle(controls[0]):cs;
-                const size=Math.max(9,parseFloat(fs.fontSize)*.75);
+                const singleLine=n.matches('td.lbl,.pay-choice,.promo-line-amt')||controls.some(e=>e.tagName==='INPUT'||e.tagName==='SELECT');
+                let size=Math.max(singleLine?1:9,parseFloat(fs.fontSize)*.75);
+                if(singleLine&&raw&&fitCanvas){fitCanvas.font=`${(box.bold??(Number(fs.fontWeight)>=600))?'bold':'normal'} ${size*4/3}px Times New Roman`;const measured=fitCanvas.measureText(raw).width;size=Math.min(size,size*Math.max(1,r.right-r.left-12)/Math.max(1,measured));}
                 const horizontal=box.align||(fs.textAlign==='right'?'right':fs.textAlign==='center'?'center':'left');
                 cell.font={name:'Times New Roman',size,bold:box.bold??(Number(fs.fontWeight)>=600),color:{argb:'FF000000'}};
-                cell.alignment={horizontal,vertical:n.matches('.sig-cell,.sig-cell-bottom')?'top':'middle',wrapText:true,indent:horizontal==='left'&&!n.matches('.sig-cell,.sig-cell-bottom')?1:0};
+                cell.alignment={horizontal,vertical:n.matches('.sig-cell,.sig-cell-bottom')?'top':'middle',wrapText:!singleLine,shrinkToFit:singleLine,indent:!singleLine&&horizontal==='left'&&!n.matches('.sig-cell,.sig-cell-bottom')?1:0};
                 if(/252, 228, 214/.test(cs.backgroundColor)||n.classList.contains('banner-bar'))cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFCE4D6'}};
                 if(box.border==='promoLeft')cell.border={left:line,...(box.last?{bottom:line}:{})};
                 else if(box.border==='promoRight')cell.border={right:line,...(box.last?{bottom:line}:{})};
@@ -5998,7 +6059,7 @@ Tặng BHVC 2 Năm:</textarea></td>
                 if(raw){
                   const width=Math.max(12,r.right-r.left-14);
                   const ctx=fitCanvas;ctx.font=`${cell.font.bold?'bold':'normal'} ${size*4/3}px Times New Roman`;
-                  const count=raw.split('\n').reduce((sum,t)=>sum+Math.max(1,Math.ceil(ctx.measureText(t).width/width)),0);
+                  const count=singleLine?1:raw.split('\n').reduce((sum,t)=>sum+Math.max(1,Math.ceil(ctx.measureText(t).width/width)),0);
                   const need=count*(size*1.35)+5;
                   const have=heights.slice(i1,i2).reduce((a,b)=>a+b,0);
                   if(need>have)heights[i2-1]+=need-have;
